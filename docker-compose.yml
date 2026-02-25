@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  postgres:
+    build: .
+    container_name: smokeshop-db
+    restart: unless-stopped
+    
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-smokeshop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-smokeshop}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./schemas:/schemas:ro
+      - ./migrations:/migrations:ro
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smokeshop} -d ${POSTGRES_DB:-smokeshop}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    
+    networks:
+      - smokeshop-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  smokeshop-network:
+    driver: bridge
