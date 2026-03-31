@@ -94,6 +94,27 @@ DATABASE_URL=postgresql://smokeshop:yourpassword@localhost:5432/smokeshop
 docker-compose exec postgres psql -U smokeshop -d smokeshop -f /schemas/clover/01_clover_mock_schema.sql
 ```
 
+### Pre-push CI Rig (Development Branch)
+
+This repo includes a local pre-push quality gate for pushes targeting `development`.
+
+Checks performed:
+- Docker Compose config validation (`docker compose -f docker-compose.yml config -q`)
+- Clover schema file presence/non-empty validation
+- Required Clover DDL markers in `schemas/clover/01_clover_mock_schema.sql`
+
+Enable hooks once per clone:
+
+```bash
+git config core.hooksPath .husky
+```
+
+Run manually:
+
+```bash
+sh scripts/ci-rig.sh
+```
+
 ### Seeding Data
 
 No seed data is applied by default in Clover-only mode.

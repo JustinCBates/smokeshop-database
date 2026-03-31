@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+set -e
+
+echo "No pre-commit checks configured; pre-push gate enforces database CI rig for development."
