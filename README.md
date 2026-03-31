@@ -1,6 +1,6 @@
 # Smokeshop Database
 
-PostgreSQL database service for e-commerce cannabis delivery platform. Architected with domain separation for scalability while maintaining deployment simplicity.
+PostgreSQL database service for local Clover mock development. The current baseline is Clover-only schema data shapes for payments, orders, customers, items, categories, discounts, employees, and related entities.
 
 ## 🏗️ Architecture
 
@@ -10,10 +10,7 @@ PostgreSQL database service for e-commerce cannabis delivery platform. Architect
 - Docker & Docker Compose
 
 **Domain Organization:**
-- **Catalog** - Product information, categories, pricing
-- **Inventory** - Stock levels, warehouse management
-- **Orders** - Order processing, payment tracking
-- **Logistics** - Delivery zones, regions, pickup locations (PostGIS)
+- **Clover** - Clover API mock storage model for local development
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed design decisions.
 
@@ -53,45 +50,27 @@ Database will be available at `localhost:5432`
 
 ## 📊 Database Schemas
 
-### Catalog Schema
-Product catalog and categories for public-facing storefront.
+### Clover Schema
+Local mock schema for Clover module data.
+
+**Schema:**
+- `clover`
 
 **Tables:**
-- `catalog.products` - Product information, SKU, pricing
-- `catalog.categories` - Product categories/taxonomy
-
-**Seed Data:** 24 sample products across 4 categories
-
-### Inventory Schema  
-Stock management and warehouse tracking.
-
-**Tables:**
-- `inventory.warehouses` - Warehouse/storage locations
-- `inventory.stock_levels` - Current stock by location/SKU
-- `inventory.stock_movements` - Movement history/audit trail
-
-### Orders Schema
-Order processing and fulfillment.
-
-**Tables:**
-- `orders.orders` - Order master records
-- `orders.order_items` - Line items per order
-- `orders.payments` - Payment tracking
-
-### Logistics Schema (PostGIS)
-Geographic delivery zones and pickup locations.
-
-**Tables:**
-- `logistics.regions` - Service regions with geographic boundaries
-- `logistics.delivery_zones` - Delivery zones (polygons)
-- `logistics.pickup_locations` - Physical pickup locations (points)
-- `logistics.delivery_fee_tiers` - Pricing by zone
-- `logistics.delivery_slots` - Available delivery time windows
-
-**PostGIS Features:**
-- Geographic queries (point-in-polygon)
-- Distance calculations
-- Route optimization support
+- `clover.merchants`
+- `clover.customers`
+- `clover.customer_emails`
+- `clover.customer_phones`
+- `clover.customer_addresses`
+- `clover.employees`
+- `clover.categories`
+- `clover.discounts`
+- `clover.items`
+- `clover.item_categories`
+- `clover.stocks`
+- `clover.orders`
+- `clover.order_line_items`
+- `clover.payments`
 
 ---
 
@@ -110,23 +89,14 @@ DATABASE_URL=postgresql://smokeshop:yourpassword@localhost:5432/smokeshop
 ### Running Migrations
 
 ```bash
-# Run all schema creation scripts
-docker-compose exec postgres psql -U smokeshop -d smokeshop -f /docker-entrypoint-initdb.d/01_init.sql
-
-# Or manually
-psql -U smokeshop -d smokeshop < schemas/catalog/01_products.sql
+# Clover schema is created automatically on first container init.
+# To apply manually:
+docker-compose exec postgres psql -U smokeshop -d smokeshop -f /schemas/clover/01_clover_mock_schema.sql
 ```
 
 ### Seeding Data
 
-```bash
-# Seed all domains
-docker-compose exec postgres bash -c "
-  psql -U smokeshop -d smokeshop -f /schemas/catalog/seed_products.sql
-  psql -U smokeshop -d smokeshop -f /schemas/inventory/seed_locations.sql
-  psql -U smokeshop -d smokeshop -f /schemas/logistics/seed_colorado.sql
-"
-```
+No seed data is applied by default in Clover-only mode.
 
 ### Backup & Restore
 
@@ -152,27 +122,8 @@ smokeshop-database/
 ├── .gitignore                   
 │
 ├── schemas/
-│   ├── catalog/                 # Product catalog domain
-│   │   ├── 01_products.sql
-│   │   ├── 02_categories.sql
-│   │   └── seed_products.sql
-│   ├── inventory/               # Inventory management domain
-│   │   ├── 01_warehouses.sql
-│   │   ├── 02_stock_levels.sql
-│   │   ├── 03_movements.sql
-│   │   └── seed_locations.sql
-│   ├── orders/                  # Order fulfillment domain
-│   │   ├── 01_orders.sql
-│   │   ├── 02_order_items.sql
-│   │   ├── 03_payments.sql
-│   │   └── seed_initial.sql
-│   └── logistics/               # Delivery/logistics domain (PostGIS)
-│       ├── 01_regions.sql
-│       ├── 02_delivery_zones.sql
-│       ├── 03_pickup_locations.sql
-│       ├── 04_fee_tiers.sql
-│       ├── 05_delivery_slots.sql
-│       └── seed_colorado.sql
+│   └── clover/                  # Clover-only mock schema
+│       └── 01_clover_mock_schema.sql
 │
 └── migrations/
     └── README.md                # Migration guide
@@ -182,9 +133,6 @@ smokeshop-database/
 
 ## 🔐 Security
 
-- **Row Level Security (RLS)** enabled on public-facing tables
-- **Read-only policies** for catalog data
-- **Authenticated writes** for orders/inventory
 - **Environment variables** for sensitive credentials
 - **No credentials** committed to repository
 
@@ -192,9 +140,7 @@ smokeshop-database/
 
 ## 📈 Performance
 
-- **Indexes** on all foreign keys and frequently queried columns
-- **GiST indexes** on geographic columns (PostGIS)
-- **EXPLAIN ANALYZE** examples in schema files
+- **Indexes** on key foreign keys and merchant-linked Clover entities
 - **Connection pooling** recommended for production
 
 ---
@@ -204,9 +150,8 @@ smokeshop-database/
 ```bash
 # Run schema tests
 docker-compose exec postgres psql -U smokeshop -d smokeshop -c "
-  SELECT count(*) as product_count FROM catalog.products;
-  SELECT count(*) as order_count FROM orders.orders;
-  SELECT PostGIS_version();
+  SELECT count(*) as merchants FROM clover.merchants;
+  SELECT count(*) as payments FROM clover.payments;
 "
 ```
 

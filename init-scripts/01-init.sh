@@ -5,31 +5,15 @@ set -e
 # It creates schemas and runs the initial setup
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
-    -- Enable required extensions
-    CREATE EXTENSION IF NOT EXISTS postgis;
-    CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-    CREATE EXTENSION IF NOT EXISTS pg_trgm;
-
-    -- Create schemas
-    CREATE SCHEMA IF NOT EXISTS catalog;
-    CREATE SCHEMA IF NOT EXISTS inventory;
-    CREATE SCHEMA IF NOT EXISTS orders;
-    CREATE SCHEMA IF NOT EXISTS logistics;
-
-    -- Grant usage on schemas
-    GRANT USAGE ON SCHEMA catalog TO PUBLIC;
-    GRANT USAGE ON SCHEMA inventory TO PUBLIC;
-    GRANT USAGE ON SCHEMA orders TO PUBLIC;
-    GRANT USAGE ON SCHEMA logistics TO PUBLIC;
-
-    -- Verify PostGIS
-    SELECT 'PostGIS ' || PostGIS_version() || ' enabled successfully' AS status;
+    -- Clover-only local mock baseline
+    CREATE EXTENSION IF NOT EXISTS pgcrypto;
+    CREATE SCHEMA IF NOT EXISTS clover;
+    GRANT USAGE ON SCHEMA clover TO PUBLIC;
 EOSQL
 
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -f /schemas/clover/01_clover_mock_schema.sql
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -f /schemas/clover/02_clover_mock_seed.sql
+
 echo "✅ Database initialization complete!"
-echo "📊 Schemas created: catalog, inventory, orders, logistics"
-echo "🌍 PostGIS extension enabled"
-echo ""
-echo "Next steps:"
-echo "1. Run schema creation scripts from /schemas"
-echo "2. Seed initial data"
+echo "🧪 Clover-only mock schema created"
+echo "📊 Schema created: clover"
