@@ -1,0 +1,25 @@
+name: Database CI
+
+on:
+  pull_request:
+    branches: [development, build, main]
+  push:
+    branches: [development, build, main]
+
+concurrency:
+  group: database-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run database validation rig
+        run: tr -d '\r' < scripts/ci-rig.sh | bash
